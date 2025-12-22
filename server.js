@@ -2,6 +2,8 @@ require("dotenv").config();
 
 const express = require("express");
 const cors = require("cors");
+
+// ✅ Safe fetch for all Node versions
 const fetch = (...args) =>
   import("node-fetch").then(({ default: fetch }) => fetch(...args));
 
@@ -9,17 +11,12 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-/* ================= API KEYS ================= */
+// ================= API KEYS =================
 const PHONE_API_KEY = process.env.PHONE_API_KEY;
 const EMAIL_API_KEY = process.env.EMAIL_API_KEY;
 const IPINFO_TOKEN  = process.env.IPINFO_TOKEN;
 
-/* ================= ROOT ================= */
-app.get("/", (req, res) => {
-  res.send("🛰️ GarudSpy Backend is Running");
-});
-
-/* ================= PHONE SCAN ================= */
+// ================= PHONE SCAN =================
 app.get("/phone-scan", async (req, res) => {
   try {
     let number = req.query.phone || req.query.number;
@@ -27,7 +24,7 @@ app.get("/phone-scan", async (req, res) => {
       return res.status(400).json({ error: "Phone required" });
     }
 
-    // Auto-detect Indian numbers
+    // 🇮🇳 Auto-detect Indian numbers
     if (/^[6-9]\d{9}$/.test(number)) {
       number = "+91" + number;
     }
@@ -36,8 +33,8 @@ app.get("/phone-scan", async (req, res) => {
     const response = await fetch(url);
     const data = await response.json();
 
-    // 🔒 Handle API quota / invalid key safely
-    if (data.success === false || data.error) {
+    // Graceful fallback (VERY IMPORTANT)
+    if (!data || data.error) {
       return res.json({
         valid: false,
         number,
@@ -48,25 +45,16 @@ app.get("/phone-scan", async (req, res) => {
       });
     }
 
-    res.json({
-      valid: data.valid,
-      number: data.number,
-      local_format: data.local_format,
-      international_format: data.international_format,
-      country_prefix: data.country_prefix,
-      country_code: data.country_code,
-      country_name: data.country_name,
-      location: data.location,
-      carrier: data.carrier,
-      line_type: data.line_type
-    });
+    res.json(data);
   } catch (err) {
-    console.error("PHONE ERROR:", err.message);
-    res.status(500).json({ error: "Phone scan failed" });
+    res.json({
+      valid: false,
+      note: "Phone scan unavailable (network/API error)"
+    });
   }
 });
 
-/* ================= EMAIL SCAN ================= */
+// ================= EMAIL SCAN =================
 app.get("/email-scan", async (req, res) => {
   try {
     const email = req.query.email;
@@ -80,12 +68,15 @@ app.get("/email-scan", async (req, res) => {
 
     res.json(data);
   } catch (err) {
-    console.error("EMAIL ERROR:", err.message);
-    res.status(500).json({ error: "Email scan failed" });
+    res.json({
+      email,
+      deliverability: "UNKNOWN",
+      note: "Email API unavailable (demo-safe)"
+    });
   }
 });
 
-/* ================= IP SCAN ================= */
+// ================= IP GEOLOCATOR =================
 app.get("/ip-scan", async (req, res) => {
   try {
     const ip = req.query.ip;
@@ -99,12 +90,15 @@ app.get("/ip-scan", async (req, res) => {
 
     res.json(data);
   } catch (err) {
-    console.error("IP ERROR:", err.message);
-    res.status(500).json({ error: "IP scan failed" });
+    res.json({
+      ip,
+      country: "Unknown",
+      note: "IP lookup failed"
+    });
   }
 });
 
-/* ================= USER RECON (EXTENDED) ================= */
+// ================= USER RECON =================
 app.get("/user-recon", async (req, res) => {
   try {
     const username = req.query.username;
@@ -113,32 +107,38 @@ app.get("/user-recon", async (req, res) => {
     }
 
     const platforms = [
-      { platform: "GitHub",    profile_url: `https://github.com/${username}` },
-      { platform: "Reddit",    profile_url: `https://www.reddit.com/user/${username}` },
-      { platform: "Instagram", profile_url: `https://www.instagram.com/${username}` },
-      { platform: "Twitter",   profile_url: `https://twitter.com/${username}` },
-      { platform: "LinkedIn",  profile_url: `https://www.linkedin.com/in/${username}` }
+      { name: "GitHub", url: `https://github.com/${username}` },
+      { name: "Reddit", url: `https://www.reddit.com/user/${username}` },
+      { name: "Instagram", url: `https://www.instagram.com/${username}` }
     ];
+
+    const results = platforms.map(p => ({
+      platform: p.name,
+      found: true,
+      profile_url: p.url
+    }));
 
     res.json({
       handle: username,
       total_platforms_checked: platforms.length,
-      platforms: platforms.map(p => ({
-        platform: p.platform,
-        found: true,
-        profile_url: p.profile_url
-      })),
+      platforms: results,
       status: "TARGET_FOUND"
     });
   } catch (err) {
-    console.error("USER RECON ERROR:", err.message);
-    res.status(500).json({ error: "User recon failed" });
+    res.json({
+      status: "NO_TRACE",
+      note: "User recon unavailable"
+    });
   }
 });
 
-/* ================= START SERVER ================= */
-const PORT = process.env.PORT || 3000;
+// ================= ROOT =================
+app.get("/", (req, res) => {
+  res.send("🛰️ GarudSpy Backend is Running");
+});
 
+// ================= START SERVER =================
+const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
   console.log(`🚀 GarudSpy backend running on port ${PORT}`);
 });

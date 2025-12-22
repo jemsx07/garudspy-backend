@@ -265,12 +265,16 @@
             dataContent.classList.add('hidden');
             statusBadge.classList.add('hidden');
 
-            let url = "";
-            // Matches your local API endpoint logic
-            if(currentTab === "phone") url = `http://localhost:3000/phone-scan?phone=${value}`;
-            if(currentTab === "email") url = `http://localhost:3000/email-scan?email=${value}`;
-            if(currentTab === "ip") url = `http://localhost:3000/ip-scan?ip=${value}`;
-            if(currentTab === "user") url = `http://localhost:3000/user-recon?username=${value}`;
+let url = "";
+
+// Production backend (Render)
+const API_BASE = "https://garudspy-backend.onrender.com";
+
+if (currentTab === "phone") url = `${API_BASE}/phone-scan?phone=${value}`;
+if (currentTab === "email") url = `${API_BASE}/email-scan?email=${value}`;
+if (currentTab === "ip")    url = `${API_BASE}/ip-scan?ip=${value}`;
+if (currentTab === "user")  url = `${API_BASE}/user-recon?username=${value}`;
+
 
             try {
                 const response = await fetch(url);
@@ -279,7 +283,7 @@
                 log(`Intel synchronized for target ${value}`, 'success');
             } catch (err) {
                 log(`CRITICAL: External node connection failed`, 'error');
-                emptyState.innerHTML = `<p class="text-red-900 font-bold">NODE_OFFLINE: CHECK LOCALHOST SERVER</p>`;
+                emptyState.innerHTML = `<p class="text-red-900 font-bold">NODE_OFFLINE: BACKEND UNREACHABLE</p>`;
             }
         });
 
@@ -358,4 +362,5 @@
         setInterval(drawMatrix, 50);
     </script>
 </body>
+
 </html>

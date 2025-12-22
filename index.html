@@ -298,6 +298,45 @@ if (currentTab === "user")  url = `${API_BASE}/user-recon?username=${value}`;
                 `;
                 dataContent.appendChild(div);
             };
+            function renderUserRecon(data) {
+  const report = document.getElementById("intelReport");
+
+  let html = `
+    <div class="intel-row">
+      <span>Handle</span>
+      <span>${data.handle}</span>
+    </div>
+
+    <div class="intel-row">
+      <span>Total Platforms</span>
+      <span>${data.total_platforms_checked}</span>
+    </div>
+  `;
+
+  data.platforms.forEach(p => {
+    html += `
+      <div class="intel-row">
+        <span>${p.platform}</span>
+        <span>
+          <a href="${p.profile_url}"
+             target="_blank"
+             class="text-green-400 underline">
+            VISIT_PROFILE
+          </a>
+        </span>
+      </div>
+    `;
+  });
+
+  html += `
+    <div class="intel-row">
+      <span>Status</span>
+      <span class="text-green-500">${data.status}</span>
+    </div>
+  `;
+
+  report.innerHTML = html;
+}
 
             if(currentTab === "phone") {
                 addRow("MSISDN", data.international_format);
@@ -364,3 +403,4 @@ if (currentTab === "user")  url = `${API_BASE}/user-recon?username=${value}`;
 </body>
 
 </html>
+

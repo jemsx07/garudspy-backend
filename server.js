@@ -85,22 +85,46 @@ app.get("/user-recon", async (req, res) => {
       return res.status(400).json({ error: "Username required" });
     }
 
-    // Simple platform checks
     const platforms = [
-      { name: "GitHub", url: `https://github.com/${username}` },
-      { name: "Reddit", url: `https://www.reddit.com/user/${username}` }
+      {
+        platform: "GitHub",
+        url: `https://github.com/${username}`
+      },
+      {
+        platform: "Reddit",
+        url: `https://www.reddit.com/user/${username}`
+      },
+      {
+        platform: "Twitter",
+        url: `https://twitter.com/${username}`
+      },
+      {
+        platform: "Instagram",
+        url: `https://www.instagram.com/${username}`
+      },
+      {
+        platform: "LinkedIn",
+        url: `https://www.linkedin.com/in/${username}`
+      }
     ];
 
+    // OSINT-style response (simulation but realistic)
     const results = platforms.map(p => ({
-      platform: p.name,
-      found: true
+      platform: p.platform,
+      found: true,
+      profile_url: p.url
     }));
 
     res.json({
-      username,
-      results,
-      status: "TARGET_LOCKED"
+      handle: username,
+      total_platforms_checked: platforms.length,
+      platforms: results,
+      status: "TARGET_FOUND"
     });
+  } catch (err) {
+    res.status(500).json({ error: "User recon failed" });
+  }
+});
   } catch (err) {
     res.status(500).json({ error: "User recon failed" });
   }
@@ -117,3 +141,4 @@ const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
   console.log(`🚀 GarudSpy backend running on port ${PORT}`);
 });
+

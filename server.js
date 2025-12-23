@@ -1,145 +1,110 @@
 require("dotenv").config();
-
 const express = require("express");
 const cors = require("cors");
-
 const fetch = (...args) =>
   import("node-fetch").then(({ default: fetch }) => fetch(...args));
 
 const app = express();
 app.use(cors());
 
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
+const PHONE_API_KEY = process.env.PHONE_API_KEY;
+const EMAIL_API_KEY = process.env.EMAIL_API_KEY;
+const IPINFO_TOKEN = process.env.IPINFO_TOKEN;
 
-/* ================= MOCK DATA ================= */
+console.log("PHONE_API_KEY =", PHONE_API_KEY);
+console.log("EMAIL_API_KEY =", EMAIL_API_KEY);
+console.log("IPINFO_TOKEN =", IPINFO_TOKEN);
 
-const mockPhone = number => ({
-  valid: true,
-  international_format: number,
-  country_name: "India",
-  location: "Gujarat",
-  carrier: "Jio / Airtel",
-  line_type: "mobile",
-  country_prefix: "+91"
-});
-
-const mockEmail = email => ({
-  email_address: email,
-  email_deliverability: { status: "DELIVERABLE" },
-  email_quality: { is_disposable: false },
-  email_risk: { address_risk: "LOW" },
-  email_breaches: { total_breaches: 0 }
-});
-
-const mockIP = ip => ({
-  ip,
-  city: "Ahmedabad",
-  region: "Gujarat",
-  country: "IN",
-  org: "Mock ISP",
-  loc: "23.0225,72.5714",
-  timezone: "Asia/Kolkata"
-});
-
-/* ================= PHONE ================= */
-
+/* ================= PHONE SCAN ================= */
 app.get("/phone-scan", async (req, res) => {
-  let number = req.query.phone || req.query.number;
-  if (!number) return res.json({ error: "Phone required" });
-
-  if (/^[6-9]\d{9}$/.test(number)) number = "+91" + number;
-
-  if (!process.env.PHONE_API_KEY) {
-    return res.json(mockPhone(number));
-  }
-
   try {
-    const url = `https://apilayer.net/api/validate?access_key=${process.env.PHONE_API_KEY}&number=${encodeURIComponent(number)}`;
-    const r = await fetch(url);
-    const data = await r.json();
-    res.json(data.success === false ? mockPhone(number) : data);
-  } catch {
-    res.json(mockPhone(number));
+    let number = req.query.phone;
+    if (!number) return res.status(400).json({ error: "Phone required" });
+
+    if (/^[6-9]\d{9}$/.test(number)) number = "+91" + number;
+
+    const response = await fetch(
+      `https://api.apilayer.com/number_verification/validate?number=${encodeURIComponent(number)}`,
+      {
+        headers: {
+          apikey: PHONE_API_KEY
+        }
+      }
+    );
+
+    const data = await response.json();
+    res.json(data);
+  } catch (err) {
+    res.status(500).json({ error: "Phone scan failed", details: err.message });
   }
 });
 
-/* ================= EMAIL ================= */
-
+/* ================= EMAIL SCAN ================= */
 app.get("/email-scan", async (req, res) => {
-  const email = req.query.email;
-  if (!email) return res.json({ error: "Email required" });
-
-  if (!process.env.EMAIL_API_KEY) {
-    return res.json(mockEmail(email));
-  }
-
   try {
-    const url = `https://emailreputation.abstractapi.com/v1/?api_key=${process.env.EMAIL_API_KEY}&email=${encodeURIComponent(email)}`;
-    const r = await fetch(url);
-    res.json(await r.json());
+    const email = req.query.email;
+    if (!email) return res.status(400).json({ error: "Email required" });
+
+    const response = await fetch(
+      `https://emailreputation.abstractapi.com/v1/?api_key=${EMAIL_API_KEY}&email=${encodeURIComponent(email)}`
+    );
+
+    const data = await response.json();
+    res.json(data);
   } catch {
-    res.json(mockEmail(email));
+    res.status(500).json({ error: "Email scan failed" });
   }
 });
 
-/* ================= IP ================= */
-
+/* ================= IP SCAN ================= */
 app.get("/ip-scan", async (req, res) => {
-  const ip = req.query.ip;
-  if (!ip) return res.json({ error: "IP required" });
-
-  if (!process.env.IPINFO_TOKEN) {
-    return res.json(mockIP(ip));
-  }
-
   try {
-    const r = await fetch(`https://ipinfo.io/${ip}?token=${process.env.IPINFO_TOKEN}`);
-    res.json(await r.json());
+    const ip = req.query.ip;
+    if (!ip) return res.status(400).json({ error: "IP required" });
+
+    const response = await fetch(`https://ipinfo.io/${ip}?token=${IPINFO_TOKEN}`);
+    const data = await response.json();
+    res.json(data);
   } catch {
-    res.json(mockIP(ip));
+    res.status(500).json({ error: "IP scan failed" });
   }
 });
 
 /* ================= USER RECON ================= */
-
-const platforms = [
-  ["GitHub", u => `https://github.com/${u}`],
-  ["GitLab", u => `https://gitlab.com/${u}`],
-  ["Reddit", u => `https://www.reddit.com/user/${u}`],
-  ["Twitter", u => `https://twitter.com/${u}`],
-  ["Instagram", u => `https://www.instagram.com/${u}`],
-  ["Facebook", u => `https://www.facebook.com/${u}`],
-  ["LinkedIn", u => `https://www.linkedin.com/in/${u}`],
-  ["Medium", u => `https://medium.com/@${u}`],
-  ["Dev.to", u => `https://dev.to/${u}`],
-  ["HackerOne", u => `https://hackerone.com/${u}`]
-];
-
 app.get("/user-recon", async (req, res) => {
-  const username = req.query.username;
-  if (!username) return res.json({ error: "Username required" });
+  try {
+    const username = req.query.username;
+    if (!username) return res.status(400).json({ error: "Username required" });
 
-  const results = [];
+    const platforms = [
+      { name: "GitHub", url: `https://api.github.com/users/${username}` },
+      { name: "Reddit", url: `https://www.reddit.com/user/${username}/about.json` },
+      { name: "Twitter", url: `https://twitter.com/${username}` },
+      { name: "Instagram", url: `https://www.instagram.com/${username}` }
+    ];
 
-  for (const [name, fn] of platforms) {
-    const link = fn(username);
-    try {
-      const r = await fetch(link, { method: "HEAD" });
-      results.push({ platform: name, found: r.status === 200, link });
-    } catch {
-      results.push({ platform: name, found: false, link });
+    const results = [];
+
+    for (const p of platforms) {
+      try {
+        const r = await fetch(p.url);
+        results.push({ platform: p.name, found: r.status === 200 });
+      } catch {
+        results.push({ platform: p.name, found: false });
+      }
     }
-  }
 
-  res.json({
-    username,
-    results,
-    status: results.some(r => r.found) ? "TARGET_FOUND" : "NO_TRACE"
-  });
+    res.json({
+      username,
+      results,
+      status: results.some(r => r.found) ? "TARGET_FOUND" : "NO_TRACE"
+    });
+  } catch {
+    res.status(500).json({ error: "User recon failed" });
+  }
 });
 
-/* ================= START ================= */
-
-app.listen(PORT, () =>
-  console.log(`✔ GarudSpy running at http://localhost:${PORT}`)
-);
+app.listen(PORT, () => {
+  console.log(`✔ GarudSpy backend running at http://localhost:${PORT}`);
+});

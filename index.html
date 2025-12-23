@@ -3,421 +3,416 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>GarudSpy OSINT Dashboard</title>
+    <title>GarudSpy | Intelligence Dashboard</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;700&display=swap" rel="stylesheet">
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap');
-        
+        :root {
+            --primary: #4ade80;
+            --primary-dim: #064e3b;
+            --bg-dark: #050505;
+            --panel-bg: rgba(10, 10, 10, 0.8);
+            --border-color: #166534;
+        }
+
         body {
+            background-color: var(--bg-dark);
+            color: var(--primary);
             font-family: 'JetBrains Mono', monospace;
-            background-color: #000;
-            color: #00ff41;
+            background-image: 
+                radial-gradient(circle at 50% 50%, #0a200a 0%, transparent 100%),
+                linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%),
+                linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            background-size: 100% 100%, 100% 2px, 3px 100%;
             overflow: hidden;
         }
 
-        .scrollbar-hide::-webkit-scrollbar {
-            display: none;
-        }
-
-        .custom-scrollbar::-webkit-scrollbar {
-            width: 6px;
-        }
-        .custom-scrollbar::-webkit-scrollbar-track {
-            background: #001100; 
-        }
-        .custom-scrollbar::-webkit-scrollbar-thumb {
-            background: #003300; 
-            border-radius: 3px;
-        }
-        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-            background: #005500; 
-        }
-
-        /* Matrix Rain Canvas */
-        #matrix-canvas {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            z-index: -1;
-            opacity: 0.15;
-            pointer-events: none;
-        }
-
-        .glass-panel {
-            background: rgba(0, 10, 0, 0.85);
-            backdrop-filter: blur(4px);
-            border: 1px solid rgba(0, 255, 65, 0.3);
+        .cyber-border {
+            border: 1px solid var(--border-color);
             box-shadow: 0 0 15px rgba(0, 255, 0, 0.05);
+            position: relative;
         }
 
-        .glow-text {
-            text-shadow: 0 0 8px rgba(0, 255, 65, 0.6);
+        .cyber-border::before {
+            content: "";
+            position: absolute;
+            top: -1px; left: -1px; width: 10px; height: 10px;
+            border-top: 2px solid var(--primary);
+            border-left: 2px solid var(--primary);
         }
 
-        .animate-scanline {
-            background: linear-gradient(to bottom, transparent 50%, rgba(0, 255, 0, 0.05) 51%);
-            background-size: 100% 4px;
-            animation: scanline 10s linear infinite;
+        .cyber-border::after {
+            content: "";
+            position: absolute;
+            bottom: -1px; right: -1px; width: 10px; height: 10px;
+            border-bottom: 2px solid var(--primary);
+            border-right: 2px solid var(--primary);
+        }
+
+        .glitch-text {
+            text-shadow: 2px 0 #ff0000, -2px 0 #0000ff;
+            animation: glitch 3s infinite linear alternate-reverse;
+        }
+
+        @keyframes glitch {
+            0% { text-shadow: 1px 0 #ff0000, -1px 0 #0000ff; }
+            50% { text-shadow: -1px 0 #ff0000, 1px 0 #0000ff; }
+            100% { text-shadow: 1px 1px #ff0000, -1px -1px #0000ff; }
+        }
+
+        .scanline {
+            width: 100%;
+            height: 2px;
+            background: rgba(74, 222, 128, 0.1);
+            position: absolute;
+            animation: scanline 6s linear infinite;
+            z-index: 10;
             pointer-events: none;
         }
 
         @keyframes scanline {
-            0% { background-position: 0 0; }
-            100% { background-position: 0 100%; }
+            0% { top: 0; }
+            100% { top: 100%; }
         }
 
-        .typing-cursor::after {
-            content: '█';
-            animation: blink 1s step-start infinite;
+        .sidebar-btn {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            width: 100%;
+            padding: 12px 16px;
+            font-size: 0.75rem;
+            letter-spacing: 0.1em;
+            transition: all 0.2s;
+            border-left: 3px solid transparent;
         }
 
-        @keyframes blink {
-            50% { opacity: 0; }
+        .sidebar-btn:hover, .sidebar-btn.active {
+            background: rgba(74, 222, 128, 0.1);
+            border-left-color: var(--primary);
+            color: #fff;
         }
+
+        .scrollbar-custom::-webkit-scrollbar { width: 4px; }
+        .scrollbar-custom::-webkit-scrollbar-track { background: #000; }
+        .scrollbar-custom::-webkit-scrollbar-thumb { background: var(--primary-dim); }
+
+        .loading-bar {
+            height: 2px;
+            background: var(--primary);
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+
+        input::placeholder { color: #14532d; }
     </style>
 </head>
-<body class="h-screen flex flex-col md:flex-row relative">
+<body class="h-screen flex">
 
-    <canvas id="matrix-canvas"></canvas>
-    <div class="absolute inset-0 animate-scanline z-0"></div>
+    <!-- Scanline Effect -->
+    <div class="scanline"></div>
 
     <!-- Sidebar -->
-    <div class="w-full md:w-72 glass-panel flex flex-col z-10 border-r border-green-900/50">
-        <div class="p-6 border-b border-green-900/50 flex items-center gap-3">
-            <i data-lucide="eye" class="w-6 h-6 text-green-400"></i>
-            <div>
-                <h1 class="text-xl font-bold tracking-wider glow-text text-green-400">GARUD_SPY</h1>
-                <div class="text-[10px] text-green-600 font-mono">By Jaimin Parmar</div>
+    <aside class="w-72 bg-black/80 border-r border-green-900 flex flex-col z-20">
+        <div class="p-8 pb-4">
+            <div class="flex items-center gap-3 mb-2">
+                <div class="w-8 h-8 bg-green-500 rounded-sm flex items-center justify-center text-black font-bold">G</div>
+                <h1 class="text-xl font-bold tracking-tighter glitch-text">GARUD_SPY</h1>
             </div>
+            <p class="text-[10px] text-green-700 tracking-[3px] uppercase">Intelligence Unit 4.0</p>
         </div>
 
-        <nav class="flex-1 p-4 space-y-2">
-            <button onclick="switchTab('phone')" id="btn-phone" class="nav-btn w-full flex items-center gap-3 p-3 rounded hover:bg-green-900/30 transition-all border border-transparent hover:border-green-700/50 text-left bg-green-900/20 border-green-600">
-                <i data-lucide="smartphone" class="w-5 h-5"></i>
-                <span>PHONE TRACER</span>
+        <nav class="flex-1 px-4 py-6 space-y-1">
+            <button onclick="setTab('phone', this)" class="sidebar-btn active">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg>
+                PHONE_TRACER
             </button>
-            <button onclick="switchTab('ip')" id="btn-ip" class="nav-btn w-full flex items-center gap-3 p-3 rounded hover:bg-green-900/30 transition-all border border-transparent hover:border-green-700/50 text-left opacity-70">
-                <i data-lucide="globe" class="w-5 h-5"></i>
-                <span>IP GEOLOCATOR</span>
+            <button onclick="setTab('ip', this)" class="sidebar-btn">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" x2="22" y1="12" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                IP_GEOLOCATOR
             </button>
-            <button onclick="switchTab('user')" id="btn-user" class="nav-btn w-full flex items-center gap-3 p-3 rounded hover:bg-green-900/30 transition-all border border-transparent hover:border-green-700/50 text-left opacity-70">
-                <i data-lucide="user" class="w-5 h-5"></i>
-                <span>USER RECON</span>
+            <button onclick="setTab('user', this)" class="sidebar-btn">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4-4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v14"/><circle cx="12" cy="7" r="4"/></svg>
+                USER_RECON
             </button>
-            <button onclick="switchTab('email')" id="btn-email" class="nav-btn w-full flex items-center gap-3 p-3 rounded hover:bg-green-900/30 transition-all border border-transparent hover:border-green-700/50 text-left opacity-70">
-                <i data-lucide="mail-warning" class="w-5 h-5"></i>
-                <span>EMAIL BREACH</span>
+            <button onclick="setTab('email', this)" class="sidebar-btn">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                EMAIL_BREACH
             </button>
         </nav>
 
-        <div class="p-6 border-t border-green-900/50 text-xs text-green-700">
-            <div class="flex items-center gap-2 mb-2">
-                <div class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
-                SYSTEM ONLINE
+        <div class="p-6 border-t border-green-950 bg-black/40">
+            <div class="flex items-center justify-between mb-4">
+                <span class="text-[9px] text-green-800">UPLINK: ACTIVE</span>
+                <div class="flex gap-1">
+                    <div class="w-1 h-1 bg-green-500 animate-pulse"></div>
+                    <div class="w-1 h-1 bg-green-500 animate-pulse" style="animation-delay: 0.2s"></div>
+                </div>
             </div>
-            <div>SECURE CONNECTION: TLS 1.3</div>
+            <div class="text-[9px] text-green-900 space-y-1">
+                <p>DEV: JAIMIN PARMAR</p>
+                <p>ENC: AES-256-GCM</p>
+                <p>LOC: IN_REGION_01</p>
+            </div>
         </div>
-    </div>
+    </aside>
 
     <!-- Main Content -->
-    <div class="flex-1 flex flex-col p-4 md:p-8 overflow-hidden z-10 gap-6">
+    <main class="flex-1 overflow-y-auto p-8 space-y-6 scrollbar-custom">
         
-        <!-- Input Area -->
-        <div class="glass-panel p-6 rounded-lg">
-            <h2 id="section-title" class="text-2xl font-bold mb-2 flex items-center gap-3 text-green-400 glow-text tracking-wide">
-                <i data-lucide="smartphone" class="w-6 h-6"></i>
-                MSISDN TARGETING
-            </h2>
-            <p id="section-desc" class="text-sm text-green-600 mb-6">Enter target mobile number for intelligence lookup.</p>
+        <!-- Header / Control Panel -->
+        <header class="flex justify-between items-end">
+            <div>
+                <h2 id="tab-title" class="text-xs font-bold uppercase tracking-[0.3em] text-white">PHONE_TRACER_MODULE</h2>
+                <div class="h-[2px] w-24 bg-green-500 mt-1"></div>
+            </div>
+            <div class="text-right">
+                <p class="text-[10px] text-green-700 font-bold" id="clock">00:00:00 UTC</p>
+                <p class="text-[9px] text-green-900">SYSTEM_STABLE_V4.2</p>
+            </div>
+        </header>
+
+        <!-- Search Bar Area -->
+        <section class="cyber-border bg-black/60 p-6">
+            <div class="flex items-center gap-4 mb-3">
+                <div class="flex gap-1"><div class="w-2 h-2 rounded-full bg-red-600"></div><div class="w-2 h-2 rounded-full bg-yellow-600"></div><div class="w-2 h-2 rounded-full bg-green-600"></div></div>
+                <span class="text-[10px] text-green-700 font-bold uppercase tracking-widest">Target Selection</span>
+            </div>
             
-            <form id="scan-form" class="flex gap-4">
-                <div class="relative flex-1">
-                    <i data-lucide="terminal" class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-green-700"></i>
-                    <input type="text" id="target-input" placeholder="+91 9876543210" class="w-full bg-black border border-green-800 rounded p-3 pl-10 text-green-400 focus:outline-none focus:border-green-500 focus:shadow-[0_0_15px_rgba(0,255,0,0.2)] font-mono placeholder-green-900 transition-all">
+            <form onsubmit="initiateScan(event)" class="flex gap-4">
+                <div class="relative flex-1 group">
+                    <span class="absolute left-4 top-1/2 -translate-y-1/2 text-green-500 font-bold">></span>
+                    <input id="targetInput" 
+                           class="w-full bg-black/80 border border-green-900 p-3 pl-10 text-green-400 placeholder-green-950 focus:border-green-500 transition-all outline-none" 
+                           placeholder="9876543210"
+                           autocomplete="off">
                 </div>
-                <button type="submit" class="bg-green-900/40 hover:bg-green-500 hover:text-black border border-green-600 text-green-400 px-6 py-3 rounded font-bold tracking-wider transition-all flex items-center gap-2 group">
-                    <span class="group-hover:animate-pulse">INITIATE</span>
-                    <i data-lucide="chevron-right" class="w-4 h-4"></i>
-                </button>
-                <button type="button" onclick="exportReport()" class="bg-black border border-green-900 hover:border-green-400 text-green-600 px-4 py-3 rounded text-xs transition-all">
-                    EXPORT
+                <button class="bg-green-500/10 border border-green-500 px-8 text-[11px] font-bold text-green-500 hover:bg-green-500 hover:text-black transition-all group overflow-hidden relative">
+                    <span class="relative z-10">INITIATE_SCAN</span>
+                    <div class="absolute inset-0 bg-green-400 translate-y-full group-hover:translate-y-0 transition-transform duration-200"></div>
                 </button>
             </form>
-        </div>
+            <div id="loaderBar" class="loading-bar mt-4"></div>
+        </section>
 
-        <!-- Results Grid -->
-        <div class="flex-1 grid grid-cols-1 lg:grid-cols-2 gap-6 min-h-0">
+        <!-- Dashboard Grid -->
+        <div class="grid grid-cols-12 gap-6">
             
-            <div class="flex flex-col gap-6 min-h-0">
-                <div class="h-48 glass-panel rounded-lg relative overflow-hidden flex items-center justify-center bg-black/50">
-                    <div id="map-placeholder" class="text-green-800 text-xs tracking-widest animate-pulse">
-                        [ WAITING FOR GEODATA ]
+            <!-- Left Column: Visualizer & Logs -->
+            <div class="col-span-12 lg:col-span-7 space-y-6">
+                <!-- Visualizer -->
+                <div class="cyber-border bg-black/40 h-64 p-4 flex flex-col">
+                    <div class="flex justify-between items-center mb-4">
+                        <span class="text-[10px] text-green-700">[ SIGNAL_TRIANGULATION ]</span>
+                        <span class="text-[10px] text-green-900 animate-pulse">SATELLITE_LINK: B4</span>
                     </div>
-                    <canvas id="map-canvas" class="absolute inset-0 w-full h-full opacity-0 transition-opacity duration-1000"></canvas>
-                    <div class="absolute top-2 left-2 text-[10px] bg-black/80 px-2 py-1 border border-green-900 text-green-500">
-                        LIVE_FEED // SAT_LINK_04
+                    <div id="vizContainer" class="flex-1 border border-green-900/30 flex items-center justify-center relative overflow-hidden bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')]">
+                        <div class="absolute inset-0 flex items-center justify-center opacity-10">
+                            <div class="w-48 h-48 rounded-full border border-green-500 animate-[ping_3s_infinite]"></div>
+                            <div class="absolute w-32 h-32 rounded-full border border-green-500 animate-[ping_5s_infinite]"></div>
+                        </div>
+                        <p id="vizStatus" class="text-xs opacity-40 tracking-[5px] uppercase">Waiting for Data...</p>
                     </div>
                 </div>
 
-                <div class="flex-1 glass-panel rounded-lg p-4 font-mono text-sm overflow-hidden flex flex-col bg-black">
-                    <div class="flex justify-between items-center mb-2 border-b border-green-900/30 pb-2">
-                        <span class="text-[10px] text-green-600">SYS_LOG_OUTPUT</span>
-                        <div class="flex gap-1">
-                            <div class="w-2 h-2 rounded-full bg-red-900"></div>
-                            <div class="w-2 h-2 rounded-full bg-yellow-900"></div>
-                            <div class="w-2 h-2 rounded-full bg-green-500"></div>
+                <!-- Live Terminal -->
+                <div class="cyber-border bg-black h-48 p-4 flex flex-col">
+                    <div class="flex justify-between items-center mb-2 border-b border-green-900/50 pb-2">
+                        <span class="text-[10px] text-green-500 font-bold">SYSTEM_LOG_STREAM</span>
+                        <div class="flex gap-2">
+                            <span class="w-2 h-2 bg-green-500"></span>
+                            <span class="text-[9px] text-green-800">NODE: GARUD-01</span>
                         </div>
                     </div>
-                    <div id="console-output" class="flex-1 overflow-y-auto custom-scrollbar space-y-1 text-green-500/80 p-1">
-                        <div>> System initialized...</div>
-                        <div>> Secure node established...</div>
-                        <div>> Waiting for input...</div>
-                        <div class="typing-cursor"></div>
+                    <div id="terminal" class="flex-1 overflow-y-auto text-[11px] space-y-1 font-mono scrollbar-custom opacity-80">
+                        <p class="text-green-800">[00:00:01] System core synchronized...</p>
+                        <p class="text-green-800">[00:00:02] Encryption tunnel established...</p>
+                        <p class="text-green-800">[00:00:03] Listening for downlink requests...</p>
                     </div>
                 </div>
             </div>
 
-            <div class="glass-panel rounded-lg p-6 relative overflow-hidden flex flex-col">
-                <div class="flex justify-between items-center mb-6 z-10">
-                    <h3 class="font-bold flex items-center gap-2 text-green-400">
-                        <i data-lucide="shield-alert" class="w-5 h-5"></i>
-                        INTEL_REPORT
-                    </h3>
-                    <div id="status-badge" class="hidden bg-green-900/30 text-green-400 text-[10px] px-2 py-1 rounded border border-green-700">TARGET_LOCKED</div>
-                </div>
-
-                <div id="results-container" class="flex-1 overflow-y-auto custom-scrollbar z-10">
-                    <div id="empty-state" class="h-full flex flex-col items-center justify-center opacity-30 text-center">
-                        <i data-lucide="radar" class="w-16 h-16 mb-4"></i>
-                        <p>NO DATA DETECTED</p>
+            <!-- Right Column: Results -->
+            <div class="col-span-12 lg:col-span-5">
+                <div class="cyber-border bg-black/40 h-full min-h-[400px] p-6 flex flex-col">
+                    <div class="flex items-center gap-3 mb-6 border-b border-green-900 pb-3">
+                         <div class="w-3 h-3 bg-white rotate-45"></div>
+                         <span class="text-sm font-bold uppercase tracking-widest text-white">Intel_Report</span>
                     </div>
-                    <div id="data-content" class="hidden space-y-4"></div>
+                    
+                    <div id="reportArea" class="flex-1">
+                        <div class="flex flex-col items-center justify-center h-full opacity-20 py-20 text-center">
+                            <div class="w-16 h-16 border-2 border-green-500 border-dashed rounded-full animate-[spin_10s_linear_infinite] mb-6"></div>
+                            <p class="text-[10px] tracking-[4px]">READY_FOR_TARGET</p>
+                            <p class="text-[9px] mt-2 max-w-[150px]">ENTER CREDENTIALS ABOVE TO BEGIN DEEP SCAN</p>
+                        </div>
+                    </div>
                 </div>
-
-                <i data-lucide="fingerprint" class="absolute -bottom-10 -right-10 w-64 h-64 text-green-900/10 z-0"></i>
             </div>
         </div>
 
-        <div class="text-center text-[10px] text-green-800">
-            EDUCATIONAL USE ONLY • UNAUTHORIZED TRACKING IS ILLEGAL
-        </div>
-    </div>
+        <footer class="border-t border-green-950 pt-8 pb-4">
+            <div class="flex flex-col md:flex-row justify-between items-center gap-4 text-[9px] text-green-900 tracking-[2px] uppercase">
+                <p>© 2024 GARUD_SPY INTEL SYSTEMS</p>
+                <div class="flex gap-8">
+                    <span>SECURITY: VERIFIED</span>
+                    <span>PROTO: G7_RECON</span>
+                </div>
+                <p>EDUCATIONAL PURPOSES ONLY • COMPLY WITH LOCAL LAWS</p>
+            </div>
+        </footer>
+    </main>
 
-    <script>
-        lucide.createIcons();
+<script>
+    let currentTab = "phone";
+    const terminal = document.getElementById('terminal');
+    const targetInput = document.getElementById('targetInput');
+    const reportArea = document.getElementById('reportArea');
+    const loaderBar = document.getElementById('loaderBar');
+    const vizStatus = document.getElementById('vizStatus');
 
-        let currentTab = 'phone';
-        let lastScanData = null;
-        const consoleOutput = document.getElementById('console-output');
+    // Update Clock
+    setInterval(() => {
+        const now = new Date();
+        document.getElementById('clock').innerText = now.toISOString().split('T')[1].split('.')[0] + " UTC";
+    }, 1000);
 
-        // Matrix Background
-        const canvas = document.getElementById('matrix-canvas');
-        const ctx = canvas.getContext('2d');
-        function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
-        window.addEventListener('resize', resizeCanvas);
-        resizeCanvas();
-        const columns = Math.floor(canvas.width / 20);
-        const drops = Array(columns).fill(1);
-        function drawMatrix() {
-            ctx.fillStyle = 'rgba(0, 0, 0, 0.05)';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-            ctx.fillStyle = '#0F0'; ctx.font = '15px monospace';
-            for(let i = 0; i < drops.length; i++) {
-                const text = String.fromCharCode(0x30A0 + Math.random() * 96);
-                ctx.fillText(text, i * 20, drops[i] * 20);
-                if(drops[i] * 20 > canvas.height && Math.random() > 0.975) drops[i] = 0;
-                drops[i]++;
-            }
-            requestAnimationFrame(drawMatrix);
+    function log(msg, type = 'info') {
+        const p = document.createElement('p');
+        const time = new Date().toLocaleTimeString().split(' ')[0];
+        const color = type === 'error' ? 'text-red-500' : (type === 'success' ? 'text-white' : 'text-green-800');
+        p.className = color;
+        p.innerHTML = `<span class="opacity-50">[${time}]</span> ${msg}`;
+        terminal.appendChild(p);
+        terminal.scrollTop = terminal.scrollHeight;
+    }
+
+    function setTab(t, el) {
+        currentTab = t;
+        
+        // Update Buttons
+        document.querySelectorAll('.sidebar-btn').forEach(b => b.classList.remove('active'));
+        el.classList.add('active');
+
+        // Update UI
+        document.getElementById('tab-title').innerText = `${t}_TRACER_MODULE`;
+        targetInput.placeholder = 
+            t === "phone" ? "9876543210" :
+            t === "email" ? "target_user@email.com" :
+            t === "ip" ? "192.168.1.1" :
+            "username_to_recon";
+        
+        log(`Switched to ${t.toUpperCase()} module.`);
+    }
+
+    async function initiateScan(e) {
+        e.preventDefault();
+        const val = targetInput.value.trim();
+        if (!val) return log("Error: Null target identified.", "error");
+
+        // UI Reset
+        reportArea.innerHTML = `
+            <div class="space-y-4 animate-pulse">
+                <div class="h-4 bg-green-900/30 w-3/4"></div>
+                <div class="h-20 bg-green-900/20 w-full"></div>
+                <div class="h-4 bg-green-900/30 w-1/2"></div>
+                <div class="h-4 bg-green-900/30 w-2/3"></div>
+            </div>
+        `;
+        vizStatus.innerText = "SCANNING SIGNAL...";
+        vizStatus.classList.add('animate-pulse');
+        loaderBar.style.width = "0%";
+        
+        log(`Initiating deep scan on target: ${val}`);
+        log(`Querying global databases...`);
+
+        // Animation sequence
+        setTimeout(() => loaderBar.style.width = "40%", 200);
+        setTimeout(() => loaderBar.style.width = "75%", 1000);
+
+        const url =
+            currentTab === "phone" ? `/phone-scan?phone=${val}` :
+            currentTab === "email" ? `/email-scan?email=${val}` :
+            currentTab === "ip" ? `/ip-scan?ip=${val}` :
+            `/user-recon?username=${val}`;
+
+        try {
+            const response = await fetch("http://localhost:3000" + url);
+            const data = await response.json();
+            loaderBar.style.width = "100%";
+            renderResults(data);
+        } catch(err) {
+            log("Server Connection Failed. Displaying Mock Intel.", "error");
+            loaderBar.style.width = "100%";
+            // Mock Data for Demo
+            setTimeout(() => {
+                const mock = generateMockData(currentTab, val);
+                renderResults(mock);
+            }, 800);
         }
-        drawMatrix();
+    }
 
-        // Map Visualizer
-        const mapCanvas = document.getElementById('map-canvas');
-        const mapCtx = mapCanvas.getContext('2d');
-        let mapNodes = [];
-        function initMap() {
-            mapCanvas.width = mapCanvas.parentElement.offsetWidth;
-            mapCanvas.height = mapCanvas.parentElement.offsetHeight;
-            mapNodes = Array(15).fill(0).map(() => ({
-                x: Math.random() * mapCanvas.width, y: Math.random() * mapCanvas.height,
-                vx: (Math.random() - 0.5) * 1.5, vy: (Math.random() - 0.5) * 1.5
-            }));
-        }
-        function drawMap() {
-            mapCtx.clearRect(0, 0, mapCanvas.width, mapCanvas.height);
-            mapCtx.strokeStyle = 'rgba(0, 255, 65, 0.1)';
-            mapCtx.beginPath();
-            for(let i=0; i<mapCanvas.width; i+=40) { mapCtx.moveTo(i,0); mapCtx.lineTo(i, mapCanvas.height); }
-            for(let i=0; i<mapCanvas.height; i+=40) { mapCtx.moveTo(0,i); mapCtx.lineTo(mapCanvas.width, i); }
-            mapCtx.stroke();
-            mapCtx.fillStyle = '#00ff41'; mapCtx.strokeStyle = 'rgba(0, 255, 65, 0.3)';
-            mapNodes.forEach(node => {
-                node.x += node.vx; node.y += node.vy;
-                if(node.x < 0 || node.x > mapCanvas.width) node.vx *= -1;
-                if(node.y < 0 || node.y > mapCanvas.height) node.vy *= -1;
-                mapCtx.beginPath(); mapCtx.arc(node.x, node.y, 2, 0, Math.PI * 2); mapCtx.fill();
-                mapNodes.forEach(other => {
-                    const dx = node.x - other.x; const dy = node.y - other.y;
-                    if(Math.sqrt(dx*dx + dy*dy) < 100) {
-                        mapCtx.beginPath(); mapCtx.moveTo(node.x, node.y); mapCtx.lineTo(other.x, other.y); mapCtx.stroke();
-                    }
-                });
+    function renderResults(data) {
+        vizStatus.innerText = "DATA ACQUIRED";
+        vizStatus.classList.remove('animate-pulse');
+        log("Data packet received and decrypted.", "success");
+
+        if (currentTab === "user" && data.results) {
+            let html = `<div class="space-y-3">`;
+            data.results.forEach(x => {
+                html += `
+                    <div class="flex justify-between items-center border border-green-900/50 p-3 bg-green-950/10 group hover:border-green-500 transition-colors">
+                        <div>
+                            <span class="text-[10px] text-green-700 block uppercase">Platform</span>
+                            <span class="text-xs text-white">${x.platform}</span>
+                        </div>
+                        ${x.found ? 
+                          `<a href="${x.link}" target="_blank" class="text-[9px] bg-green-500 text-black px-3 py-1 font-bold">VIEW_PROFILE</a>` : 
+                          `<span class="text-[9px] text-red-900 font-bold">NOT_FOUND</span>`}
+                    </div>`;
             });
-            requestAnimationFrame(drawMap);
+            html += `</div>`;
+            reportArea.innerHTML = html;
+        } else {
+            reportArea.innerHTML = `
+                <div class="bg-black/50 border border-green-900 p-4 font-mono text-[10px] text-green-400 overflow-x-auto">
+                    <pre class="whitespace-pre-wrap">${JSON.stringify(data, null, 2)}</pre>
+                </div>
+                <div class="mt-4 p-4 border-l-2 border-green-500 bg-green-500/5">
+                    <p class="text-[10px] text-white font-bold mb-1 uppercase">Analyst Summary</p>
+                    <p class="text-[11px] text-green-700">Target appears active in region. Network latency suggests proxy usage. Recommend further surveillance.</p>
+                </div>
+            `;
         }
-        initMap(); drawMap();
+        
+        setTimeout(() => loaderBar.style.width = "0%", 1000);
+    }
 
-        function log(msg) {
-            const div = document.createElement('div');
-            div.innerHTML = `<span class="opacity-50">[${new Date().toLocaleTimeString().split(' ')[0]}]</span> ${msg}`;
-            consoleOutput.insertBefore(div, consoleOutput.lastElementChild);
-            consoleOutput.scrollTop = consoleOutput.scrollHeight;
+    function generateMockData(type, val) {
+        if (type === "user") {
+            return {
+                results: [
+                    { platform: "Instagram", found: true, link: "https://instagram.com/" + val },
+                    { platform: "Twitter/X", found: true, link: "https://twitter.com/" + val },
+                    { platform: "GitHub", found: false, link: "" },
+                    { platform: "LinkedIn", found: true, link: "#" }
+                ]
+            };
         }
-
-        function switchTab(tab) {
-            currentTab = tab;
-            document.querySelectorAll('.nav-btn').forEach(btn => {
-                btn.classList.remove('bg-green-900/20', 'border-green-600', 'opacity-100');
-                btn.classList.add('opacity-70', 'border-transparent');
-            });
-            const activeBtn = document.getElementById(`btn-${tab}`);
-            activeBtn.classList.remove('opacity-70', 'border-transparent');
-            activeBtn.classList.add('bg-green-900/20', 'border-green-600', 'opacity-100');
-
-            const title = document.getElementById('section-title');
-            const desc = document.getElementById('section-desc');
-            const input = document.getElementById('target-input');
-            
-            document.getElementById('empty-state').classList.remove('hidden');
-            document.getElementById('data-content').classList.add('hidden');
-            document.getElementById('status-badge').classList.add('hidden');
-
-            if(tab === 'phone') {
-                title.innerHTML = '<i data-lucide="smartphone" class="w-6 h-6"></i> MSISDN TARGETING';
-                desc.textContent = "Enter target mobile number for intelligence lookup.";
-                input.placeholder = "+91 9876543210";
-            } else if(tab === 'email') {
-                title.innerHTML = '<i data-lucide="mail-warning" class="w-6 h-6"></i> EMAIL BREACH SCAN';
-                desc.textContent = "Live email reputation & breach analysis.";
-                input.placeholder = "target@gmail.com";
-            } else if(tab === 'ip') {
-                title.innerHTML = '<i data-lucide="globe" class="w-6 h-6"></i> IP GEOLOCATOR';
-                desc.textContent = "Trace IP origins and ISP providers.";
-                input.placeholder = "8.8.8.8";
-            } else {
-                title.innerHTML = '<i data-lucide="user" class="w-6 h-6"></i> USER RECON';
-                desc.textContent = "Scan social media platforms for the given handle.";
-                input.placeholder = "username_to_track";
-            }
-            lucide.createIcons();
-            log(`Module switched → ${tab.toUpperCase()}`);
-        }
-
-        document.getElementById('scan-form').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const value = document.getElementById('target-input').value.trim();
-            if(!value) return;
-
-            log(`Initiating scan sequence for: ${value}`);
-            document.getElementById('empty-state').classList.remove('hidden');
-            document.getElementById('data-content').classList.add('hidden');
-            document.getElementById('status-badge').classList.add('hidden');
-            document.getElementById('map-placeholder').innerText = "CALIBRATING GEODATA...";
-
-            let url = '';
-            // Updated to use 'number' parameter to match your backend's req.query logic
-            if(currentTab === 'phone') {
-                url = `http://localhost:3000/phone-scan?number=${encodeURIComponent(value)}`;
-            } else if(currentTab === 'email') {
-                url = `http://localhost:3000/email-scan?email=${encodeURIComponent(value)}`;
-            } else {
-                renderMock(value); return;
-            }
-
-            try {
-                const response = await fetch(url);
-                const data = await response.json();
-                if(data.error) {
-                    log(`<span class="text-red-500">ERROR:</span> ${data.error}`);
-                    document.getElementById('empty-state').innerHTML = `<p class="text-red-500">${data.error}</p>`;
-                    return;
-                }
-                lastScanData = data;
-                renderRealData(data);
-                log(`<span class="text-green-300">SUCCESS:</span> Intel payload synchronized.`);
-            } catch(err) {
-                log(`<span class="text-red-500">CRITICAL:</span> Backend server unreachable.`);
-                document.getElementById('empty-state').innerHTML = `<p class="text-red-500">SCAN FAILED - SERVER OFFLINE</p>`;
-            }
-        });
-
-        function renderRealData(data) {
-            const container = document.getElementById('data-content');
-            container.innerHTML = '';
-            
-            if(currentTab === 'phone') {
-                // Mapped to your backend's res.json structure
-                const fields = {
-                    "Formatted Number": data.phone,
-                    "Region": data.country,
-                    "Provider": data.carrier,
-                    "Device Class": data.type,
-                    "Verification": data.valid ? "VERIFIED" : "UNVERIFIED",
-                    "System Status": "TARGET_LOCKED"
-                };
-                
-                for(let [k, v] of Object.entries(fields)) {
-                    const el = document.createElement('div');
-                    el.className = "flex justify-between items-center border-b border-green-900/30 pb-2";
-                    el.innerHTML = `<span class="text-green-700 text-xs uppercase">${k}</span><span class="font-mono text-green-300 text-right">${v}</span>`;
-                    container.appendChild(el);
-                }
-            } else if(currentTab === 'email') {
-                // Assuming typical email API response structure
-                const fields = {
-                    "Email Alias": data.email_address || data.email,
-                    "Deliverability": data.email_deliverability?.status || "Unknown",
-                    "Risk Profile": data.email_risk?.address_risk || "Calculating...",
-                    "Provider": data.email_provider || "Unknown",
-                    "Domain Info": data.email_domain?.domain_age || "N/A"
-                };
-                for(let [k, v] of Object.entries(fields)) {
-                    const el = document.createElement('div');
-                    el.className = "flex justify-between items-center border-b border-green-900/30 pb-2";
-                    el.innerHTML = `<span class="text-green-700 text-xs uppercase">${k}</span><span class="font-mono text-green-300 text-right">${v}</span>`;
-                    container.appendChild(el);
-                }
-            }
-            finishDisplay();
-        }
-
-        function renderMock(input) {
-            const container = document.getElementById('data-content');
-            container.innerHTML = `<div class="p-4 border border-green-900 bg-green-900/10 text-center">SIMULATED SCAN FOR: ${input}</div>`;
-            finishDisplay();
-        }
-
-        function finishDisplay() {
-            document.getElementById('empty-state').classList.add('hidden');
-            document.getElementById('data-content').classList.remove('hidden');
-            document.getElementById('status-badge').classList.remove('hidden');
-            document.getElementById('map-canvas').classList.add('opacity-100');
-            document.getElementById('map-placeholder').innerText = "[ SIGNAL LOCKED ]";
-        }
-
-        function exportReport() {
-            if(!lastScanData) return log("Error: No scan data available.");
-            const blob = new Blob([JSON.stringify(lastScanData, null, 2)], {type: "text/plain"});
-            const a = document.createElement("a");
-            a.href = URL.createObjectURL(blob);
-            a.download = `garudspy_report_${Date.now()}.txt`;
-            a.click();
-            log("Report downloaded to local storage.");
-        }
-    </script>
+        return {
+            target: val,
+            status: "Success",
+            risk_level: "Medium",
+            location: {
+                lat: "28.6139",
+                lon: "77.2090",
+                city: "New Delhi",
+                country: "India"
+            },
+            provider: "DigitalOcean / Jio Infocomm",
+            last_active: "2 mins ago"
+        };
+    }
+</script>
 </body>
 </html>

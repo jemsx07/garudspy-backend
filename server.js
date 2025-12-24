@@ -106,5 +106,6 @@ app.get("/user-recon", async (req, res) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`✔ GarudSpy backend running at http://localhost:${PORT}`);
+  console.log(`✔ GarudSpy backend running at https://garudspy-api.onrender.com`);
 });
+

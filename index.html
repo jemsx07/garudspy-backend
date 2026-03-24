@@ -459,7 +459,7 @@
                         <button onclick="copyGeoLink('${geoLink}')" class="px-4 py-2 bg-green-900/20 border border-green-600 text-green-400 text-[10px] hover:bg-green-500 hover:text-black transition-colors">COPY</button>
                     </div>
                     
-                    <button onclick="openGeoMap()" class="w-full py-3 bg-green-500/10 border border-green-500 text-green-500 text-[11px] font-bold hover:bg-green-500 hover:text-black transition-all uppercase tracking-widest">
+                    <button onclick="openGeoMap('${alias}')" class="w-full py-3 bg-green-500/10 border border-green-500 text-green-500 text-[11px] font-bold hover:bg-green-500 hover:text-black transition-all uppercase tracking-widest">
                         OPEN_SATELLITE_MAP
                     </button>
                 </div>
@@ -474,11 +474,11 @@
         });
     };
 
-    window.openGeoMap = function() {
-        log("Establishing satellite link to map interface...", "info");
+    window.openGeoMap = function(alias) {
+        log(`Establishing satellite link to map interface for target: ${alias}...`, "info");
         const vizContainer = document.getElementById('vizContainer');
         vizContainer.innerHTML = `
-            <iframe src="https://jemsx07.github.io/geoshare/map/" class="w-full h-full border-none opacity-80" style="filter: contrast(1.2) brightness(0.8) sepia(1) hue-rotate(80deg) saturate(3)"></iframe>
+            <iframe src="https://jemsx07.github.io/geoshare/map/?target=${encodeURIComponent(alias)}" class="w-full h-full border-none opacity-80" style="filter: contrast(1.2) brightness(0.8) sepia(1) hue-rotate(80deg) saturate(3)"></iframe>
             <div class="absolute inset-0 pointer-events-none flex items-center justify-center opacity-20">
                 <div class="w-px h-full bg-green-500"></div>
                 <div class="h-px w-full bg-green-500 absolute"></div>

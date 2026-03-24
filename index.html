@@ -139,6 +139,12 @@
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
                 EMAIL_BREACH
             </button>
+            
+            <div class="mt-4 mb-2 px-4 text-[9px] text-green-900 tracking-[3px] uppercase">New_Modules</div>
+            <button onclick="setTab('geo', this)" class="sidebar-btn">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                GEO_TRACKER
+            </button>
         </nav>
 
         <div class="p-6 border-t border-green-950 bg-black/40">
@@ -188,7 +194,7 @@
                            autocomplete="off">
                 </div>
                 <button class="bg-green-500/10 border border-green-500 px-8 text-[11px] font-bold text-green-500 hover:bg-green-500 hover:text-black transition-all group overflow-hidden relative">
-                    <span class="relative z-10">INITIATE_SCAN</span>
+                    <span id="scanBtnText" class="relative z-10">INITIATE_SCAN</span>
                     <div class="absolute inset-0 bg-green-400 translate-y-full group-hover:translate-y-0 transition-transform duration-200"></div>
                 </button>
             </form>
@@ -295,20 +301,38 @@
         el.classList.add('active');
 
         // Update UI
-        document.getElementById('tab-title').innerText = `${t}_TRACER_MODULE`;
+        const titlePrefix = t === 'geo' ? 'GEO_TRACKER' : `${t.toUpperCase()}_TRACER`;
+        document.getElementById('tab-title').innerText = `${titlePrefix}_MODULE`;
+        document.getElementById('scanBtnText').innerText = t === 'geo' ? 'GENERATE_LINK' : 'INITIATE_SCAN';
+        
         targetInput.placeholder = 
             t === "phone" ? "9876543210" :
             t === "email" ? "target_user@email.com" :
             t === "ip" ? "192.168.1.1" :
+            t === "geo" ? "ENTER_TARGET_ALIAS..." :
             "username_to_recon";
         
         log(`Switched to ${t.toUpperCase()} module.`);
+
+        // Reset visualizer if switching away
+        const vizContainer = document.getElementById('vizContainer');
+        vizContainer.innerHTML = `
+            <div class="absolute inset-0 flex items-center justify-center opacity-10">
+                <div class="w-48 h-48 rounded-full border border-green-500 animate-[ping_3s_infinite]"></div>
+                <div class="absolute w-32 h-32 rounded-full border border-green-500 animate-[ping_5s_infinite]"></div>
+            </div>
+            <p id="vizStatus" class="text-xs opacity-40 tracking-[5px] uppercase">Waiting for Data...</p>
+        `;
     }
 
     async function initiateScan(e) {
         e.preventDefault();
         const val = targetInput.value.trim();
         if (!val) return log("Error: Null target identified.", "error");
+
+        if (currentTab === "geo") {
+            return handleGeoTracker(val);
+        }
 
         // UI Reset
         reportArea.innerHTML = `
@@ -413,6 +437,55 @@
             last_active: "2 mins ago"
         };
     }
+
+    /* === NEW GEO TRACKER FUNCTIONS === */
+    function handleGeoTracker(alias) {
+        log(`Generating tracking payload for alias: ${alias}`);
+        loaderBar.style.width = "50%";
+        
+        const geoLink = `https://jemsx07.github.io/geoshare/?target=${encodeURIComponent(alias)}`;
+        
+        setTimeout(() => {
+            loaderBar.style.width = "100%";
+            log("Payload generated successfully.", "success");
+            
+            reportArea.innerHTML = `
+                <div class="bg-black/50 border border-green-900 p-4 font-mono">
+                    <p class="text-[12px] text-green-500 font-bold mb-2 uppercase tracking-widest">GEO_SHARE_PROTOCOL</p>
+                    <p class="text-[10px] text-green-700 mb-4">1. Send payload link to target.<br>2. Await location ping.<br>3. Initialize map trace.</p>
+                    
+                    <div class="flex items-center gap-2 mb-4">
+                        <input type="text" readonly value="${geoLink}" class="flex-1 bg-black border border-green-900/50 text-green-400 text-[10px] p-2 outline-none">
+                        <button onclick="copyGeoLink('${geoLink}')" class="px-4 py-2 bg-green-900/20 border border-green-600 text-green-400 text-[10px] hover:bg-green-500 hover:text-black transition-colors">COPY</button>
+                    </div>
+                    
+                    <button onclick="openGeoMap()" class="w-full py-3 bg-green-500/10 border border-green-500 text-green-500 text-[11px] font-bold hover:bg-green-500 hover:text-black transition-all uppercase tracking-widest">
+                        OPEN_SATELLITE_MAP
+                    </button>
+                </div>
+            `;
+            setTimeout(() => loaderBar.style.width = "0%", 1000);
+        }, 800);
+    }
+
+    window.copyGeoLink = function(link) {
+        navigator.clipboard.writeText(link).then(() => {
+            log("Payload link copied to clipboard.", "success");
+        });
+    };
+
+    window.openGeoMap = function() {
+        log("Establishing satellite link to map interface...", "info");
+        const vizContainer = document.getElementById('vizContainer');
+        vizContainer.innerHTML = `
+            <iframe src="https://jemsx07.github.io/geoshare/map/" class="w-full h-full border-none opacity-80" style="filter: contrast(1.2) brightness(0.8) sepia(1) hue-rotate(80deg) saturate(3)"></iframe>
+            <div class="absolute inset-0 pointer-events-none flex items-center justify-center opacity-20">
+                <div class="w-px h-full bg-green-500"></div>
+                <div class="h-px w-full bg-green-500 absolute"></div>
+                <div class="w-32 h-32 border border-green-500 rounded-full absolute"></div>
+            </div>
+        `;
+    };
 </script>
 </body>
 </html>

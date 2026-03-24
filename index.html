@@ -1,349 +1,418 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Smartphone, Globe, User, Mail, MapPin, Copy, Terminal, CheckSquare } from 'lucide-react';
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GarudSpy | Intelligence Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #4ade80;
+            --primary-dim: #064e3b;
+            --bg-dark: #050505;
+            --panel-bg: rgba(10, 10, 10, 0.8);
+            --border-color: #166534;
+        }
 
-// --- Reusable Cyberpunk UI Components ---
+        body {
+            background-color: var(--bg-dark);
+            color: var(--primary);
+            font-family: 'JetBrains Mono', monospace;
+            background-image: 
+                radial-gradient(circle at 50% 50%, #0a200a 0%, transparent 100%),
+                linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%),
+                linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            background-size: 100% 100%, 100% 2px, 3px 100%;
+            overflow: hidden;
+        }
 
-const CyberPanel = ({ title, children, className = "", rightHeader = "" }) => (
-  <div className={`relative border border-green-900/50 bg-[#050b05] p-4 flex flex-col ${className}`}>
-    {/* Corner Brackets */}
-    <div className="absolute top-0 left-0 w-2 h-2 border-t-2 border-l-2 border-green-500"></div>
-    <div className="absolute top-0 right-0 w-2 h-2 border-t-2 border-r-2 border-green-500"></div>
-    <div className="absolute bottom-0 left-0 w-2 h-2 border-b-2 border-l-2 border-green-500"></div>
-    <div className="absolute bottom-0 right-0 w-2 h-2 border-b-2 border-r-2 border-green-500"></div>
-    
-    {title && (
-      <div className="text-green-700 text-xs mb-4 uppercase tracking-wider flex justify-between font-bold">
-        <span>[ {title} ]</span>
-        {rightHeader && <span className="text-green-800">{rightHeader}</span>}
-      </div>
-    )}
-    <div className="flex-1 overflow-hidden flex flex-col">
-      {children}
-    </div>
-  </div>
-);
+        .cyber-border {
+            border: 1px solid var(--border-color);
+            box-shadow: 0 0 15px rgba(0, 255, 0, 0.05);
+            position: relative;
+        }
 
-const NavItem = ({ icon: Icon, label, isActive, onClick }) => (
-  <button
-    onClick={onClick}
-    className={`w-full flex items-center space-x-3 px-4 py-3 text-sm text-left transition-all duration-200 ${
-      isActive 
-        ? 'bg-green-900/20 text-green-400 border-l-2 border-green-500' 
-        : 'text-green-800 hover:text-green-500 hover:bg-green-900/10 border-l-2 border-transparent'
-    }`}
-  >
-    <Icon size={16} />
-    <span className="tracking-widest">{label}</span>
-  </button>
-);
+        .cyber-border::before {
+            content: "";
+            position: absolute;
+            top: -1px; left: -1px; width: 10px; height: 10px;
+            border-top: 2px solid var(--primary);
+            border-left: 2px solid var(--primary);
+        }
 
-// --- Main Application ---
+        .cyber-border::after {
+            content: "";
+            position: absolute;
+            bottom: -1px; right: -1px; width: 10px; height: 10px;
+            border-bottom: 2px solid var(--primary);
+            border-right: 2px solid var(--primary);
+        }
 
-export default function App() {
-  const [activeTab, setActiveTab] = useState('GEO_TRACKER');
-  const [time, setTime] = useState('');
-  
-  // Logs state
-  const [logs, setLogs] = useState([
-    "[00:00:01] System core synchronized...",
-    "[00:00:02] Encryption tunnel established...",
-    "[00:00:03] Listening for downlink requests..."
-  ]);
+        .glitch-text {
+            text-shadow: 2px 0 #ff0000, -2px 0 #0000ff;
+            animation: glitch 3s infinite linear alternate-reverse;
+        }
 
-  // Geo Tracker specific state
-  const [geoAlias, setGeoAlias] = useState('');
-  const [geoLink, setGeoLink] = useState('');
-  const [copied, setCopied] = useState(false);
-  const [isMapActive, setIsMapActive] = useState(false);
+        @keyframes glitch {
+            0% { text-shadow: 1px 0 #ff0000, -1px 0 #0000ff; }
+            50% { text-shadow: -1px 0 #ff0000, 1px 0 #0000ff; }
+            100% { text-shadow: 1px 1px #ff0000, -1px -1px #0000ff; }
+        }
 
-  // Clock Update
-  useEffect(() => {
-    const timer = setInterval(() => {
-      const now = new Date();
-      setTime(now.toISOString().substring(11, 19) + " UTC");
-    }, 1000);
-    return () => clearInterval(timer);
-  }, []);
+        .scanline {
+            width: 100%;
+            height: 2px;
+            background: rgba(74, 222, 128, 0.1);
+            position: absolute;
+            animation: scanline 6s linear infinite;
+            z-index: 10;
+            pointer-events: none;
+        }
 
-  const addLog = (msg) => {
-    setLogs(prev => {
-      const newLogs = [...prev, `[${new Date().toISOString().substring(11, 19)}] ${msg}`];
-      return newLogs.slice(-5); // Keep last 5 logs
-    });
-  };
+        @keyframes scanline {
+            0% { top: 0; }
+            100% { top: 100%; }
+        }
 
-  // Geo Tracker Handlers
-  const handleGenerateGeoLink = () => {
-    if (!geoAlias.trim()) {
-      addLog("ERROR: Target alias required for payload generation.");
-      return;
-    }
-    // Using your permission site URL
-    const link = `https://jemsx07.github.io/geoshare/?target=${encodeURIComponent(geoAlias)}`;
-    setGeoLink(link);
-    addLog(`Payload generated for alias: ${geoAlias}`);
-    addLog("Awaiting deployment to target...");
-    setCopied(false);
-  };
+        .sidebar-btn {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            width: 100%;
+            padding: 12px 16px;
+            font-size: 0.75rem;
+            letter-spacing: 0.1em;
+            transition: all 0.2s;
+            border-left: 3px solid transparent;
+        }
 
-  const handleCopyLink = () => {
-    if (geoLink) {
-      navigator.clipboard.writeText(geoLink);
-      setCopied(true);
-      addLog("Payload link copied to clipboard.");
-      setTimeout(() => setCopied(false), 2000);
-    }
-  };
+        .sidebar-btn:hover, .sidebar-btn.active {
+            background: rgba(74, 222, 128, 0.1);
+            border-left-color: var(--primary);
+            color: #fff;
+        }
 
-  const handleActivateMap = () => {
-    setIsMapActive(true);
-    addLog("Satellite link established. Displaying map interface...");
-  };
+        .scrollbar-custom::-webkit-scrollbar { width: 4px; }
+        .scrollbar-custom::-webkit-scrollbar-track { background: #000; }
+        .scrollbar-custom::-webkit-scrollbar-thumb { background: var(--primary-dim); }
 
-  return (
-    <div className="flex h-screen w-full bg-[#030603] text-green-500 font-mono text-sm overflow-hidden select-none selection:bg-green-900 selection:text-green-100">
-      
-      {/* SIDEBAR */}
-      <div className="w-64 border-r border-green-900/50 flex flex-col justify-between bg-[#020402] z-10">
-        <div>
-          {/* Logo Area */}
-          <div className="p-6 mb-4">
-            <div className="flex items-center space-x-3 mb-2">
-              <div className="w-8 h-8 bg-green-500 text-black flex items-center justify-center font-bold text-lg">
-                G
-              </div>
-              <span className="font-bold tracking-widest text-lg">GARUD_SPY</span>
+        .loading-bar {
+            height: 2px;
+            background: var(--primary);
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+
+        input::placeholder { color: #14532d; }
+    </style>
+</head>
+<body class="h-screen flex">
+
+    <!-- Scanline Effect -->
+    <div class="scanline"></div>
+
+    <!-- Sidebar -->
+    <aside class="w-72 bg-black/80 border-r border-green-900 flex flex-col z-20">
+        <div class="p-8 pb-4">
+            <div class="flex items-center gap-3 mb-2">
+                <div class="w-8 h-8 bg-green-500 rounded-sm flex items-center justify-center text-black font-bold">G</div>
+                <h1 class="text-xl font-bold tracking-tighter glitch-text">GARUD_SPY</h1>
             </div>
-            <div className="text-[10px] text-green-800 tracking-widest">
-              INTELLIGENCE UNIT 4.0
-            </div>
-          </div>
-
-          {/* Navigation */}
-          <nav className="flex flex-col space-y-1">
-            <NavItem icon={Smartphone} label="PHONE_TRACER" isActive={activeTab === 'PHONE_TRACER'} onClick={() => setActiveTab('PHONE_TRACER')} />
-            <NavItem icon={Globe} label="IP_GEOLOCATOR" isActive={activeTab === 'IP_GEOLOCATOR'} onClick={() => setActiveTab('IP_GEOLOCATOR')} />
-            <NavItem icon={User} label="USER_RECON" isActive={activeTab === 'USER_RECON'} onClick={() => setActiveTab('USER_RECON')} />
-            <NavItem icon={Mail} label="EMAIL_BREACH" isActive={activeTab === 'EMAIL_BREACH'} onClick={() => setActiveTab('EMAIL_BREACH')} />
-            
-            {/* NEW GEO TRACKER TAB */}
-            <div className="mt-4 mb-2 px-4 text-[10px] text-green-900 tracking-widest">NEW_MODULES</div>
-            <NavItem icon={MapPin} label="GEO_TRACKER" isActive={activeTab === 'GEO_TRACKER'} onClick={() => setActiveTab('GEO_TRACKER')} />
-          </nav>
+            <p class="text-[10px] text-green-700 tracking-[3px] uppercase">Intelligence Unit 4.0</p>
         </div>
 
-        {/* Footer Status */}
-        <div className="p-4 text-[10px] text-green-800 space-y-1 tracking-widest border-t border-green-900/30">
-          <div className="flex items-center space-x-2">
-            <span>UPLINK: ACTIVE</span>
-            <div className="flex space-x-1">
-              <div className="w-1.5 h-1.5 bg-green-500 animate-pulse"></div>
-              <div className="w-1.5 h-1.5 bg-green-500 animate-pulse delay-75"></div>
-            </div>
-          </div>
-          <div>DEV: JATHIN PARMAR</div>
-          <div>ENC: AES-256-GCM</div>
-          <div>LOC: IN REGION 01</div>
-        </div>
-      </div>
+        <nav class="flex-1 px-4 py-6 space-y-1">
+            <button onclick="setTab('phone', this)" class="sidebar-btn active">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg>
+                PHONE_TRACER
+            </button>
+            <button onclick="setTab('ip', this)" class="sidebar-btn">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" x2="22" y1="12" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                IP_GEOLOCATOR
+            </button>
+            <button onclick="setTab('user', this)" class="sidebar-btn">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4-4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v14"/><circle cx="12" cy="7" r="4"/></svg>
+                USER_RECON
+            </button>
+            <button onclick="setTab('email', this)" class="sidebar-btn">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                EMAIL_BREACH
+            </button>
+        </nav>
 
-      {/* MAIN CONTENT AREA */}
-      <div className="flex-1 flex flex-col relative z-0">
+        <div class="p-6 border-t border-green-950 bg-black/40">
+            <div class="flex items-center justify-between mb-4">
+                <span class="text-[9px] text-green-800">UPLINK: ACTIVE</span>
+                <div class="flex gap-1">
+                    <div class="w-1 h-1 bg-green-500 animate-pulse"></div>
+                    <div class="w-1 h-1 bg-green-500 animate-pulse" style="animation-delay: 0.2s"></div>
+                </div>
+            </div>
+            <div class="text-[9px] text-green-900 space-y-1">
+                <p>DEV: JAIMIN PARMAR</p>
+                <p>ENC: AES-256-GCM</p>
+                <p>LOC: IN_REGION_01</p>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 overflow-y-auto p-8 space-y-6 scrollbar-custom">
         
-        {/* Background Grid/Scanlines Overlay */}
-        <div className="absolute inset-0 pointer-events-none opacity-[0.03] bg-[linear-gradient(rgba(0,255,0,0.1)_1px,transparent_1px),linear-gradient(90deg,rgba(0,255,0,0.1)_1px,transparent_1px)] bg-[size:20px_20px]"></div>
-
-        {/* Header */}
-        <header className="h-16 border-b border-green-900/50 flex items-center justify-between px-6 bg-[#030603]">
-          <h1 className="text-green-500 font-bold tracking-[0.2em] uppercase">
-            {activeTab}_MODULE
-          </h1>
-          <div className="text-right flex flex-col items-end">
-            <span className="text-green-500 font-bold tracking-widest text-xs">{time}</span>
-            <span className="text-green-800 text-[10px] tracking-widest">SYSTEM_STABLE_V4.2</span>
-          </div>
+        <!-- Header / Control Panel -->
+        <header class="flex justify-between items-end">
+            <div>
+                <h2 id="tab-title" class="text-xs font-bold uppercase tracking-[0.3em] text-white">PHONE_TRACER_MODULE</h2>
+                <div class="h-[2px] w-24 bg-green-500 mt-1"></div>
+            </div>
+            <div class="text-right">
+                <p class="text-[10px] text-green-700 font-bold" id="clock">00:00:00 UTC</p>
+                <p class="text-[9px] text-green-900">SYSTEM_STABLE_V4.2</p>
+            </div>
         </header>
 
-        {/* Dynamic Workspace */}
-        <div className="flex-1 p-6 overflow-hidden flex gap-6">
-          
-          {/* Left Column (Primary Tools & Map) */}
-          <div className="flex-1 flex flex-col gap-6 h-full">
+        <!-- Search Bar Area -->
+        <section class="cyber-border bg-black/60 p-6">
+            <div class="flex items-center gap-4 mb-3">
+                <div class="flex gap-1"><div class="w-2 h-2 rounded-full bg-red-600"></div><div class="w-2 h-2 rounded-full bg-yellow-600"></div><div class="w-2 h-2 rounded-full bg-green-600"></div></div>
+                <span class="text-[10px] text-green-700 font-bold uppercase tracking-widest">Target Selection</span>
+            </div>
             
-            {/* Context-Aware Top Panel */}
-            <CyberPanel title="TARGET SELECTION" className="shrink-0">
-              <div className="flex items-center space-x-2 mb-2">
-                <div className="flex space-x-1">
-                  <div className="w-2 h-2 rounded-full bg-red-500"></div>
-                  <div className="w-2 h-2 rounded-full bg-yellow-500"></div>
-                  <div className="w-2 h-2 rounded-full bg-green-500"></div>
+            <form onsubmit="initiateScan(event)" class="flex gap-4">
+                <div class="relative flex-1 group">
+                    <span class="absolute left-4 top-1/2 -translate-y-1/2 text-green-500 font-bold">></span>
+                    <input id="targetInput" 
+                           class="w-full bg-black/80 border border-green-900 p-3 pl-10 text-green-400 placeholder-green-950 focus:border-green-500 transition-all outline-none" 
+                           placeholder="9876543210"
+                           autocomplete="off">
                 </div>
-                <span className="text-green-800 text-[10px] uppercase tracking-wider">Input Parameter Required</span>
-              </div>
-              
-              <div className="flex space-x-4">
-                <div className="flex-1 flex items-center border border-green-900/80 bg-black px-3">
-                  <span className="text-green-600 mr-2">&gt;</span>
-                  {activeTab === 'GEO_TRACKER' ? (
-                    <input 
-                      type="text" 
-                      className="w-full bg-transparent border-none outline-none text-green-400 py-3"
-                      placeholder="ENTER_TARGET_ALIAS_OR_ID..."
-                      value={geoAlias}
-                      onChange={(e) => setGeoAlias(e.target.value)}
-                      spellCheck={false}
-                    />
-                  ) : (
-                    <input 
-                      type="text" 
-                      className="w-full bg-transparent border-none outline-none text-green-400 py-3"
-                      placeholder={activeTab === 'PHONE_TRACER' ? "9876543210" : "TARGET_DATA..."}
-                      spellCheck={false}
-                    />
-                  )}
-                </div>
-                <button 
-                  onClick={activeTab === 'GEO_TRACKER' ? handleGenerateGeoLink : () => addLog("INITIATING SCAN...")}
-                  className="px-6 py-3 border border-green-700 text-green-500 hover:bg-green-900/30 hover:text-green-400 transition-colors uppercase tracking-widest font-bold"
-                >
-                  {activeTab === 'GEO_TRACKER' ? 'GENERATE_LINK' : 'INITIATE_SCAN'}
+                <button class="bg-green-500/10 border border-green-500 px-8 text-[11px] font-bold text-green-500 hover:bg-green-500 hover:text-black transition-all group overflow-hidden relative">
+                    <span class="relative z-10">INITIATE_SCAN</span>
+                    <div class="absolute inset-0 bg-green-400 translate-y-full group-hover:translate-y-0 transition-transform duration-200"></div>
                 </button>
-              </div>
+            </form>
+            <div id="loaderBar" class="loading-bar mt-4"></div>
+        </section>
 
-              {/* Geo Tracker Output Link Box */}
-              {activeTab === 'GEO_TRACKER' && geoLink && (
-                <div className="mt-4 flex items-center space-x-2 animate-fade-in">
-                  <div className="flex-1 border border-green-800/50 bg-black/50 p-2 text-xs text-green-600 font-mono truncate">
-                    {geoLink}
-                  </div>
-                  <button 
-                    onClick={handleCopyLink}
-                    className="p-2 border border-green-800/50 hover:bg-green-900/30 text-green-500 transition-colors"
-                    title="Copy Payload Link"
-                  >
-                    {copied ? <CheckSquare size={16} /> : <Copy size={16} />}
-                  </button>
-                  <button 
-                    onClick={handleActivateMap}
-                    className="px-4 py-2 bg-green-900/20 border border-green-600 text-green-400 text-xs hover:bg-green-800 hover:text-white transition-colors uppercase"
-                  >
-                    OPEN_MAP
-                  </button>
-                </div>
-              )}
-            </CyberPanel>
-
-            {/* Map / Visualization Area */}
-            <CyberPanel 
-              title={activeTab === 'GEO_TRACKER' ? "GEOSHARE_MAP_INTERFACE" : "SIGNAL_TRIANGULATION"} 
-              rightHeader="SATELLITE LINK: B4" 
-              className="flex-1"
-            >
-              <div className="w-full h-full bg-[#020402] border border-green-900/30 relative flex items-center justify-center overflow-hidden">
-                
-                {/* Geo Tracker Embedded Map */}
-                {activeTab === 'GEO_TRACKER' && isMapActive ? (
-                  <iframe 
-                    src="https://jemsx07.github.io/geoshare/map/" 
-                    title="GeoShare Map View"
-                    className="absolute inset-0 w-full h-full border-none opacity-80"
-                    style={{ 
-                      /* Optional CSS filter to make external map look more "hacker" themed */
-                      filter: 'contrast(1.2) brightness(0.8) sepia(1) hue-rotate(80deg) saturate(3)' 
-                    }}
-                  />
-                ) : (
-                  /* Default Empty State */
-                  <div className="text-green-900 animate-pulse flex flex-col items-center">
-                    <Terminal size={48} className="mb-4 opacity-50" />
-                    <span className="tracking-[0.3em]">
-                      {activeTab === 'GEO_TRACKER' && !geoLink ? "AWAITING_TARGET_ALIAS..." : "WAITING FOR DATA..."}
-                    </span>
-                  </div>
-                )}
-                
-                {/* Crosshair Overlay */}
-                <div className="absolute inset-0 pointer-events-none opacity-10 flex items-center justify-center">
-                  <div className="w-px h-full bg-green-500"></div>
-                  <div className="h-px w-full bg-green-500 absolute"></div>
-                  <div className="w-32 h-32 border border-green-500 rounded-full absolute"></div>
-                </div>
-              </div>
-            </CyberPanel>
-
-            {/* Logs Area */}
-            <CyberPanel title="SYSTEM_LOG_STREAM" rightHeader="NODE: GARUD-01" className="h-40 shrink-0">
-              <div className="h-full overflow-y-auto space-y-1 text-xs font-mono text-green-600/80 p-2 flex flex-col justify-end">
-                {logs.map((log, i) => (
-                  <div key={i} className="animate-fade-in-up">{log}</div>
-                ))}
-              </div>
-            </CyberPanel>
-
-          </div>
-
-          {/* Right Column (Intel Report) */}
-          <div className="w-80 h-full">
-            <CyberPanel title="INTEL_REPORT" className="h-full">
-              <div className="border-b border-green-900/50 pb-2 mb-4">
-                <div className="flex items-center text-green-400">
-                  <div className="w-2 h-2 bg-green-500 rotate-45 mr-2"></div>
-                  <span className="font-bold tracking-widest">STATUS</span>
-                </div>
-              </div>
-              
-              <div className="flex-1 flex flex-col items-center justify-center text-center opacity-60">
-                <div className="w-24 h-24 border border-dashed border-green-800 rounded-full animate-[spin_10s_linear_infinite] mb-6 flex items-center justify-center">
-                  <div className="w-16 h-16 border border-dotted border-green-600 rounded-full animate-[spin_15s_linear_infinite_reverse]"></div>
-                </div>
-                
-                {activeTab === 'GEO_TRACKER' ? (
-                  <>
-                    <div className="text-green-500 font-bold mb-2 uppercase">GEO_SHARE_PROTOCOL</div>
-                    <div className="text-[10px] text-green-700 px-4 leading-relaxed uppercase">
-                      1. Enter alias to generate tracking payload.<br/>
-                      2. Send payload link to target device.<br/>
-                      3. Await location permission grant.<br/>
-                      4. Open Map to trace coordinates.
+        <!-- Dashboard Grid -->
+        <div class="grid grid-cols-12 gap-6">
+            
+            <!-- Left Column: Visualizer & Logs -->
+            <div class="col-span-12 lg:col-span-7 space-y-6">
+                <!-- Visualizer -->
+                <div class="cyber-border bg-black/40 h-64 p-4 flex flex-col">
+                    <div class="flex justify-between items-center mb-4">
+                        <span class="text-[10px] text-green-700">[ SIGNAL_TRIANGULATION ]</span>
+                        <span class="text-[10px] text-green-900 animate-pulse">SATELLITE_LINK: B4</span>
                     </div>
-                  </>
-                ) : (
-                  <>
-                    <div className="text-green-500 font-bold mb-2">READY_FOR_TARGET</div>
-                    <div className="text-[10px] text-green-700 px-4 uppercase">
-                      Enter credentials above to begin deep scan
+                    <div id="vizContainer" class="flex-1 border border-green-900/30 flex items-center justify-center relative overflow-hidden bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')]">
+                        <div class="absolute inset-0 flex items-center justify-center opacity-10">
+                            <div class="w-48 h-48 rounded-full border border-green-500 animate-[ping_3s_infinite]"></div>
+                            <div class="absolute w-32 h-32 rounded-full border border-green-500 animate-[ping_5s_infinite]"></div>
+                        </div>
+                        <p id="vizStatus" class="text-xs opacity-40 tracking-[5px] uppercase">Waiting for Data...</p>
                     </div>
-                  </>
-                )}
-              </div>
-            </CyberPanel>
-          </div>
+                </div>
 
+                <!-- Live Terminal -->
+                <div class="cyber-border bg-black h-48 p-4 flex flex-col">
+                    <div class="flex justify-between items-center mb-2 border-b border-green-900/50 pb-2">
+                        <span class="text-[10px] text-green-500 font-bold">SYSTEM_LOG_STREAM</span>
+                        <div class="flex gap-2">
+                            <span class="w-2 h-2 bg-green-500"></span>
+                            <span class="text-[9px] text-green-800">NODE: GARUD-01</span>
+                        </div>
+                    </div>
+                    <div id="terminal" class="flex-1 overflow-y-auto text-[11px] space-y-1 font-mono scrollbar-custom opacity-80">
+                        <p class="text-green-800">[00:00:01] System core synchronized...</p>
+                        <p class="text-green-800">[00:00:02] Encryption tunnel established...</p>
+                        <p class="text-green-800">[00:00:03] Listening for downlink requests...</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Results -->
+            <div class="col-span-12 lg:col-span-5">
+                <div class="cyber-border bg-black/40 h-full min-h-[400px] p-6 flex flex-col">
+                    <div class="flex items-center gap-3 mb-6 border-b border-green-900 pb-3">
+                         <div class="w-3 h-3 bg-white rotate-45"></div>
+                         <span class="text-sm font-bold uppercase tracking-widest text-white">Intel_Report</span>
+                    </div>
+                    
+                    <div id="reportArea" class="flex-1">
+                        <div class="flex flex-col items-center justify-center h-full opacity-20 py-20 text-center">
+                            <div class="w-16 h-16 border-2 border-green-500 border-dashed rounded-full animate-[spin_10s_linear_infinite] mb-6"></div>
+                            <p class="text-[10px] tracking-[4px]">READY_FOR_TARGET</p>
+                            <p class="text-[9px] mt-2 max-w-[150px]">ENTER CREDENTIALS ABOVE TO BEGIN DEEP SCAN</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
-      </div>
 
-      <style dangerouslySetInnerHTML={{__html: `
-        @keyframes fade-in-up {
-          0% { opacity: 0; transform: translateY(5px); }
-          100% { opacity: 1; transform: translateY(0); }
+        <footer class="border-t border-green-950 pt-8 pb-4">
+            <div class="flex flex-col md:flex-row justify-between items-center gap-4 text-[9px] text-green-900 tracking-[2px] uppercase">
+                <p>© 2024 GARUD_SPY INTEL SYSTEMS</p>
+                <div class="flex gap-8">
+                    <span>SECURITY: VERIFIED</span>
+                    <span>PROTO: G7_RECON</span>
+                </div>
+                <p>EDUCATIONAL PURPOSES ONLY • COMPLY WITH LOCAL LAWS</p>
+            </div>
+        </footer>
+    </main>
+
+<script>
+    let currentTab = "phone";
+    const terminal = document.getElementById('terminal');
+    const targetInput = document.getElementById('targetInput');
+    const reportArea = document.getElementById('reportArea');
+    const loaderBar = document.getElementById('loaderBar');
+    const vizStatus = document.getElementById('vizStatus');
+
+    // Update Clock
+    setInterval(() => {
+        const now = new Date();
+        document.getElementById('clock').innerText = now.toISOString().split('T')[1].split('.')[0] + " UTC";
+    }, 1000);
+
+    function log(msg, type = 'info') {
+        const p = document.createElement('p');
+        const time = new Date().toLocaleTimeString().split(' ')[0];
+        const color = type === 'error' ? 'text-red-500' : (type === 'success' ? 'text-white' : 'text-green-800');
+        p.className = color;
+        p.innerHTML = `<span class="opacity-50">[${time}]</span> ${msg}`;
+        terminal.appendChild(p);
+        terminal.scrollTop = terminal.scrollHeight;
+    }
+
+    function setTab(t, el) {
+        currentTab = t;
+        
+        // Update Buttons
+        document.querySelectorAll('.sidebar-btn').forEach(b => b.classList.remove('active'));
+        el.classList.add('active');
+
+        // Update UI
+        document.getElementById('tab-title').innerText = `${t}_TRACER_MODULE`;
+        targetInput.placeholder = 
+            t === "phone" ? "9876543210" :
+            t === "email" ? "target_user@email.com" :
+            t === "ip" ? "192.168.1.1" :
+            "username_to_recon";
+        
+        log(`Switched to ${t.toUpperCase()} module.`);
+    }
+
+    async function initiateScan(e) {
+        e.preventDefault();
+        const val = targetInput.value.trim();
+        if (!val) return log("Error: Null target identified.", "error");
+
+        // UI Reset
+        reportArea.innerHTML = `
+            <div class="space-y-4 animate-pulse">
+                <div class="h-4 bg-green-900/30 w-3/4"></div>
+                <div class="h-20 bg-green-900/20 w-full"></div>
+                <div class="h-4 bg-green-900/30 w-1/2"></div>
+                <div class="h-4 bg-green-900/30 w-2/3"></div>
+            </div>
+        `;
+        vizStatus.innerText = "SCANNING SIGNAL...";
+        vizStatus.classList.add('animate-pulse');
+        loaderBar.style.width = "0%";
+        
+        log(`Initiating deep scan on target: ${val}`);
+        log(`Querying global databases...`);
+
+        // Animation sequence
+        setTimeout(() => loaderBar.style.width = "40%", 200);
+        setTimeout(() => loaderBar.style.width = "75%", 1000);
+
+        const url =
+            currentTab === "phone" ? `/phone-scan?phone=${val}` :
+            currentTab === "email" ? `/email-scan?email=${val}` :
+            currentTab === "ip" ? `/ip-scan?ip=${val}` :
+            `/user-recon?username=${val}`;
+
+        try {
+            const response = await fetch("https://garudspy-backend.onrender.com" + url);
+            const data = await response.json();
+            loaderBar.style.width = "100%";
+            renderResults(data);
+        } catch(err) {
+            log("Server Connection Failed. Displaying Mock Intel.", "error");
+            loaderBar.style.width = "100%";
+            // Mock Data for Demo
+            setTimeout(() => {
+                const mock = generateMockData(currentTab, val);
+                renderResults(mock);
+            }, 800);
         }
-        .animate-fade-in-up {
-          animation: fade-in-up 0.3s ease-out forwards;
-        }
-        @keyframes fade-in {
-          0% { opacity: 0; }
-          100% { opacity: 1; }
-        }
-        .animate-fade-in {
-          animation: fade-in 0.4s ease-out forwards;
+    }
+
+    function renderResults(data) {
+        vizStatus.innerText = "DATA ACQUIRED";
+        vizStatus.classList.remove('animate-pulse');
+        log("Data packet received and decrypted.", "success");
+
+        if (currentTab === "user" && data.results) {
+            let html = `<div class="space-y-3">`;
+            data.results.forEach(x => {
+                html += `
+                    <div class="flex justify-between items-center border border-green-900/50 p-3 bg-green-950/10 group hover:border-green-500 transition-colors">
+                        <div>
+                            <span class="text-[10px] text-green-700 block uppercase">Platform</span>
+                            <span class="text-xs text-white">${x.platform}</span>
+                        </div>
+                        ${x.found ? 
+                          `<a href="${x.link}" target="_blank" class="text-[9px] bg-green-500 text-black px-3 py-1 font-bold">VIEW_PROFILE</a>` : 
+                          `<span class="text-[9px] text-red-900 font-bold">NOT_FOUND</span>`}
+                    </div>`;
+            });
+            html += `</div>`;
+            reportArea.innerHTML = html;
+        } else {
+            reportArea.innerHTML = `
+                <div class="bg-black/50 border border-green-900 p-4 font-mono text-[10px] text-green-400 overflow-x-auto">
+                    <pre class="whitespace-pre-wrap">${JSON.stringify(data, null, 2)}</pre>
+                </div>
+                <div class="mt-4 p-4 border-l-2 border-green-500 bg-green-500/5">
+                    <p class="text-[10px] text-white font-bold mb-1 uppercase">Analyst Summary</p>
+                    <p class="text-[11px] text-green-700">Target appears active in region. Network latency suggests proxy usage. Recommend further surveillance.</p>
+                </div>
+            `;
         }
         
-        /* Custom Scrollbar */
-        ::-webkit-scrollbar { width: 6px; }
-        ::-webkit-scrollbar-track { background: #050b05; border-left: 1px solid rgba(0,255,0,0.1); }
-        ::-webkit-scrollbar-thumb { background: rgba(0, 255, 0, 0.2); }
-        ::-webkit-scrollbar-thumb:hover { background: rgba(0, 255, 0, 0.4); }
-      `}} />
-    </div>
-  );
-}
+        setTimeout(() => loaderBar.style.width = "0%", 1000);
+    }
+
+    function generateMockData(type, val) {
+        if (type === "user") {
+            return {
+                results: [
+                    { platform: "Instagram", found: true, link: "https://instagram.com/" + val },
+                    { platform: "Twitter/X", found: true, link: "https://twitter.com/" + val },
+                    { platform: "GitHub", found: false, link: "" },
+                    { platform: "LinkedIn", found: true, link: "#" }
+                ]
+            };
+        }
+        return {
+            target: val,
+            status: "Success",
+            risk_level: "Medium",
+            location: {
+                lat: "28.6139",
+                lon: "77.2090",
+                city: "Null",
+                country: "India"
+            },
+            provider: "DigitalOcean / Jio Infocomm",
+            last_active: "2 mins ago"
+        };
+    }
+</script>
+</body>
+</html>

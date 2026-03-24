@@ -452,6 +452,7 @@
         loaderBar.style.width = "50%";
         
         const geoLink = `https://jemsx07.github.io/geoshare/?target=${encodeURIComponent(alias)}`;
+        const mapUrl = `https://jemsx07.github.io/geoshare/map/?target=${encodeURIComponent(alias)}`;
         
         setTimeout(() => {
             loaderBar.style.width = "100%";
@@ -467,9 +468,9 @@
                         <button onclick="copyGeoLink('${geoLink}')" class="px-4 py-2 bg-green-900/20 border border-green-600 text-green-400 text-[10px] hover:bg-green-500 hover:text-black transition-colors">COPY</button>
                     </div>
                     
-                    <button onclick="openGeoMap('${alias}')" class="w-full py-3 bg-green-500/10 border border-green-500 text-green-500 text-[11px] font-bold hover:bg-green-500 hover:text-black transition-all uppercase tracking-widest">
+                    <a href="${mapUrl}" target="_blank" onclick="logMapOpen('${alias}')" class="w-full block text-center py-3 bg-green-500/10 border border-green-500 text-green-500 text-[11px] font-bold hover:bg-green-500 hover:text-black transition-all uppercase tracking-widest cursor-pointer">
                         OPEN_SATELLITE_MAP
-                    </button>
+                    </a>
                 </div>
             `;
             setTimeout(() => loaderBar.style.width = "0%", 1000);
@@ -482,10 +483,8 @@
         });
     };
 
-    window.openGeoMap = function(alias) {
-        const mapUrl = `https://jemsx07.github.io/geoshare/map/?target=${encodeURIComponent(alias)}`;
+    window.logMapOpen = function(alias) {
         log(`Link established. Opening satellite map in new tab for target: ${alias}...`, "success");
-        window.open(mapUrl, '_blank');
     };
 </script>
 </body>
